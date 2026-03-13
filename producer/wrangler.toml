@@ -1,0 +1,8 @@
+name = "save-it-email-producer"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[[queues.producers]]
+queue = "save-it-email"
+binding = "EMAIL_QUEUE"
+

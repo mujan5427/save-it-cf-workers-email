@@ -1,0 +1,22 @@
+{
+  "name": "save-it-cf-workers-email",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "producer",
+    "consumer"
+  ],
+  "scripts": {
+    "dev:producer": "cd producer && wrangler dev",
+    "dev:consumer": "cd consumer && wrangler dev",
+    "deploy:producer": "cd producer && wrangler deploy",
+    "deploy:consumer": "cd consumer && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241127.0",
+    "typescript": "^5.7.2",
+    "wrangler": "4.65.0"
+  }
+}
+
