@@ -1,4 +1,4 @@
-name = "save-it-email-producer"
+name = "save-it-cf-workers-email-producer"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
