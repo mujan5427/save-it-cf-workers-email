@@ -1,4 +1,4 @@
-name = "save-it-email-consumer"
+name = "save-it-cf-workers-email-consumer"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
