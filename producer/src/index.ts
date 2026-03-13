@@ -36,6 +36,10 @@ export default {
       );
     }
 
+    console.log(`[Producer], request: ${request}`);
+    console.log(`[Producer], request.body: ${await request.text()}`);
+    console.log(`[Producer], request.json: ${await request.json()}`);
+
     let bodyJson: unknown;
     try {
       bodyJson = await request.json();
