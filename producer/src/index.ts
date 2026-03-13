@@ -1,23 +1,18 @@
 import type { ExportedHandler, Queue } from "@cloudflare/workers-types";
 
 export interface EmailQueueMessage {
+  /**
+   * 這裡沿用欄位名稱 url，但實際內容是 creator_email。
+   */
   url: string;
+  /**
+   * 可用來傳遞顯示名稱，目前同樣使用 creator_email。
+   */
   name: string;
 }
 
 interface Env {
   EMAIL_QUEUE: Queue<EmailQueueMessage>;
-}
-
-function isValidUrl(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  try {
-    // eslint-disable-next-line no-new
-    new URL(value);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -36,14 +31,14 @@ export default {
       );
     }
 
-    console.log(`[Producer], request: ${request}`);
-    console.log(`[Producer], request.body: ${await request.text()}`);
-    console.log(`[Producer], request.json: ${await request.json()}`);
-
     let bodyJson: unknown;
     try {
-      bodyJson = await request.json();
-    } catch {
+      const bodyText = await request.text();
+      console.log(`[Producer] request.body: ${bodyText}`);
+      bodyJson = JSON.parse(bodyText);
+      console.log(`[Producer] bodyJson: ${JSON.stringify(bodyJson)}`);
+    } catch (err) {
+      console.error("[Producer] Failed to parse JSON body", err);
       return new Response(
         JSON.stringify({ ok: false, error: "Invalid JSON body" }),
         {
@@ -53,14 +48,16 @@ export default {
       );
     }
 
-    const url = (bodyJson as any)?.url;
-    const name = (bodyJson as any)?.name;
+    const creatorEmail = (bodyJson as any)?.record?.creator_email;
 
-    console.log(`[Producer], url: ${url}, name: ${name}`);
+    console.log(`[Producer] creator_email: ${creatorEmail}`);
 
-    if (!isValidUrl(url)) {
+    if (!isNonEmptyString(creatorEmail)) {
       return new Response(
-        JSON.stringify({ ok: false, error: "Invalid or missing url" }),
+        JSON.stringify({
+          ok: false,
+          error: "Invalid or missing record.creator_email",
+        }),
         {
           status: 400,
           headers: { "Content-Type": "application/json" },
@@ -68,19 +65,13 @@ export default {
       );
     }
 
-    if (!isNonEmptyString(name)) {
-      return new Response(
-        JSON.stringify({ ok: false, error: "Invalid or missing name" }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
-
+    const trimmedEmail = creatorEmail.trim();
+    const localPart = trimmedEmail.split("@")[0] ?? trimmedEmail;
     const message: EmailQueueMessage = {
-      url,
-      name: name.trim(),
+      // 將 creator_email 當成 url 欄位內容
+      url: trimmedEmail,
+      // name 只取 email @ 符號前面的字串
+      name: localPart,
     };
 
     try {
