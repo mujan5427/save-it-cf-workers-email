@@ -33,6 +33,10 @@ export default {
       const url = body?.url;
       const name = body?.name;
 
+      console.log(`[Email Consumer] body: ${JSON.stringify(body)}`);
+      console.log(`[Email Consumer] url: ${url}`);
+      console.log(`[Email Consumer] name: ${name}`);
+
       if (typeof url !== "string" || typeof name !== "string") {
         console.warn("[Email Consumer] Invalid message body", body);
         message.ack();
@@ -41,49 +45,49 @@ export default {
 
       console.log("[Email Consumer] Processing message", { url, name });
 
-      try {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-internal-secret": env.INTERNAL_SECRET,
-          },
-          body: JSON.stringify({
-            url,
-            name,
-          }),
-        });
+      // try {
+      //   const res = await fetch(endpoint, {
+      //     method: "POST",
+      //     headers: {
+      //       "Content-Type": "application/json",
+      //       "x-internal-secret": env.INTERNAL_SECRET,
+      //     },
+      //     body: JSON.stringify({
+      //       url,
+      //       name,
+      //     }),
+      //   });
 
-        if (res.ok) {
-          console.log(
-            "[Email Consumer] Email API success",
-            res.status,
-            await res.text().then((t) => t.slice(0, 200)),
-          );
-          message.ack();
-          continue;
-        }
+      //   if (res.ok) {
+      //     console.log(
+      //       "[Email Consumer] Email API success",
+      //       res.status,
+      //       await res.text().then((t) => t.slice(0, 200)),
+      //     );
+      //     message.ack();
+      //     continue;
+      //   }
 
-        const text = await res.text().then((t) => t.slice(0, 500));
-        console.error(
-          "[Email Consumer] Email API failed",
-          res.status,
-          res.statusText,
-          text,
-        );
+      //   const text = await res.text().then((t) => t.slice(0, 500));
+      //   console.error(
+      //     "[Email Consumer] Email API failed",
+      //     res.status,
+      //     res.statusText,
+      //     text,
+      //   );
 
-        if (res.status >= 500) {
-          // 伺服器錯誤，允許重試
-          message.retry();
-        } else {
-          // 4xx 或不可重試錯誤，避免死循環
-          message.ack();
-        }
-      } catch (err) {
-        console.error("[Email Consumer] Request error", err);
-        // 網路或暫時性錯誤，讓 Queue 之後重試
-        message.retry();
-      }
+      //   if (res.status >= 500) {
+      //     // 伺服器錯誤，允許重試
+      //     message.retry();
+      //   } else {
+      //     // 4xx 或不可重試錯誤，避免死循環
+      //     message.ack();
+      //   }
+      // } catch (err) {
+      //   console.error("[Email Consumer] Request error", err);
+      //   // 網路或暫時性錯誤，讓 Queue 之後重試
+      //   message.retry();
+      // }
     }
   },
 } satisfies ExportedHandler<Env>;
