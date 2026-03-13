@@ -25,8 +25,8 @@ export default {
   },
 
   async queue(batch: MessageBatch<EmailQueueMessage>, env: Env): Promise<void> {
-    const base = env.BACKEND_URL.replace(/\/$/, "");
-    const endpoint = `${base}/internal/email/send-template`;
+    // const base = env.BACKEND_URL.replace(/\/$/, "");
+    // const endpoint = `${base}/internal/email/send-template`;
 
     for (const message of batch.messages) {
       const body = message.body as EmailQueueMessage | null;
