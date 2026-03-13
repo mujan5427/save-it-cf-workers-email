@@ -7,3 +7,7 @@ queue = "save-it-email"
 max_batch_size = 10
 max_batch_timeout = 30
 
+[observability]
+[observability.logs]
+enabled = true
+invocation_logs = true

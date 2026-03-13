@@ -6,3 +6,7 @@ compatibility_date = "2025-01-01"
 queue = "save-it-email"
 binding = "EMAIL_QUEUE"
 
+[observability]
+[observability.logs]
+enabled = true
+invocation_logs = true
