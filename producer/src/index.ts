@@ -52,6 +52,8 @@ export default {
     const url = (bodyJson as any)?.url;
     const name = (bodyJson as any)?.name;
 
+    console.log(`[Producer], url: ${url}, name: ${name}`);
+
     if (!isValidUrl(url)) {
       return new Response(
         JSON.stringify({ ok: false, error: "Invalid or missing url" }),
