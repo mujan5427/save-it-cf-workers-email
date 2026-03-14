@@ -2,9 +2,9 @@ import type { ExportedHandler, Queue } from "@cloudflare/workers-types";
 
 export interface EmailQueueMessage {
   /**
-   * 這裡沿用欄位名稱 url，但實際內容是 creator_email。
+   * 收件人 email，實際內容為 creator_email。
    */
-  url: string;
+  recipientsEmail: string;
   /**
    * 可用來傳遞顯示名稱，目前同樣使用 creator_email。
    */
@@ -86,8 +86,7 @@ export default {
     const trimmedEmail = creatorEmail.trim();
     const localPart = trimmedEmail.split("@")[0] ?? trimmedEmail;
     const message: EmailQueueMessage = {
-      // 將 creator_email 當成 url 欄位內容
-      url: trimmedEmail,
+      recipientsEmail: trimmedEmail,
       // name 只取 email @ 符號前面的字串
       name: localPart,
     };

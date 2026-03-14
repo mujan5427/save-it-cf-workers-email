@@ -11,3 +11,7 @@ max_batch_timeout = 30
 [observability.logs]
 enabled = true
 invocation_logs = true
+
+[vars]
+BACKEND_URL = "https://api.vvee.it"
+EMAIL_TEMPLATE_ID = "d-f0a773847bf14e179e99ebcf01874915"
