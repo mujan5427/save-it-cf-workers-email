@@ -162,6 +162,7 @@ export default {
 
     if (creatorExistsBody.exists !== false) {
       // exists === true or missing: skip enqueue
+      console.log(`[Producer] Creator exists, skipping enqueue`);
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -180,6 +181,8 @@ export default {
         },
       );
     }
+
+    console.log(`[Producer] Enqueued`);
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
