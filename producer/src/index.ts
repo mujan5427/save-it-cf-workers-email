@@ -13,6 +13,7 @@ export interface EmailQueueMessage {
 
 interface Env {
   EMAIL_QUEUE: Queue<EmailQueueMessage>;
+  WEBHOOK_SECRET: string;
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -26,6 +27,21 @@ export default {
         JSON.stringify({ ok: false, error: "Method Not Allowed" }),
         {
           status: 405,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
+
+    const webhookSecret = request.headers.get("x-webhook-secret");
+    if (
+      !env.WEBHOOK_SECRET ||
+      webhookSecret === null ||
+      webhookSecret !== env.WEBHOOK_SECRET
+    ) {
+      return new Response(
+        JSON.stringify({ ok: false, error: "Unauthorized" }),
+        {
+          status: 401,
           headers: { "Content-Type": "application/json" },
         },
       );
