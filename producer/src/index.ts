@@ -105,6 +105,9 @@ export default {
         },
         body: JSON.stringify({ email: trimmedEmail }),
       });
+      console.log(
+        `[Producer] creatorExists request payload: ${JSON.stringify({ email: trimmedEmail })}`,
+      );
     } catch (err) {
       console.error("[Producer] Creator exists check request error", err);
       return new Response(
@@ -159,6 +162,10 @@ export default {
         },
       );
     }
+
+    console.log(
+      `[Producer] creatorExistsBody: ${JSON.stringify(creatorExistsBody)}`,
+    );
 
     if (creatorExistsBody.exists !== false) {
       // exists === true or missing: skip enqueue
