@@ -33,7 +33,7 @@ export default {
     }
 
     console.log(
-      `[Producer] request.headers: ${JSON.stringify(request.headers)}`,
+      `[Producer] request.headers: ${JSON.stringify(request.headers.get("x-webhook-secret"))}`,
     );
 
     const webhookSecret = request.headers.get("x-webhook-secret");
