@@ -32,6 +32,10 @@ export default {
       );
     }
 
+    console.log(
+      `[Producer] request.headers: ${JSON.stringify(request.headers)}`,
+    );
+
     const webhookSecret = request.headers.get("x-webhook-secret");
     if (
       !env.WEBHOOK_SECRET ||
@@ -46,6 +50,8 @@ export default {
         },
       );
     }
+
+    console.log(`[Producer] webhookSecret: ${webhookSecret}`);
 
     let bodyJson: unknown;
     try {
