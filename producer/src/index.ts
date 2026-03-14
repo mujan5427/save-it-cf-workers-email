@@ -14,6 +14,8 @@ export interface EmailQueueMessage {
 interface Env {
   EMAIL_QUEUE: Queue<EmailQueueMessage>;
   WEBHOOK_SECRET: string;
+  BACKEND_URL: string;
+  INTERNAL_SECRET: string;
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -90,6 +92,81 @@ export default {
       // name 只取 email @ 符號前面的字串
       name: localPart,
     };
+
+    const base = env.BACKEND_URL.replace(/\/$/, "");
+    const creatorExistsEndpoint = `${base}/internal/email/creator-exists`;
+    let creatorExistsRes: Response;
+    try {
+      creatorExistsRes = await fetch(creatorExistsEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-internal-secret": env.INTERNAL_SECRET,
+        },
+        body: JSON.stringify({ email: trimmedEmail }),
+      });
+    } catch (err) {
+      console.error("[Producer] Creator exists check request error", err);
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: "Creator exists check failed",
+          message: String(err),
+        }),
+        {
+          status: 502,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
+
+    if (!creatorExistsRes.ok) {
+      const text = await creatorExistsRes.text().then((t) => t.slice(0, 500));
+      console.error(
+        "[Producer] Creator exists check failed",
+        creatorExistsRes.status,
+        text,
+      );
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: "Creator exists check failed",
+          status: creatorExistsRes.status,
+        }),
+        {
+          status: 502,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
+
+    let creatorExistsBody: { exists?: boolean; count?: number };
+    try {
+      creatorExistsBody = (await creatorExistsRes.json()) as {
+        exists?: boolean;
+        count?: number;
+      };
+    } catch (err) {
+      console.error("[Producer] Creator exists check invalid JSON", err);
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: "Creator exists check invalid response",
+        }),
+        {
+          status: 502,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
+
+    if (creatorExistsBody.exists !== false) {
+      // exists === true or missing: skip enqueue
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
     try {
       await env.EMAIL_QUEUE.send(message);
