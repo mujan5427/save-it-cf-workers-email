@@ -167,9 +167,13 @@ export default {
       `[Producer] creatorExistsBody: ${JSON.stringify(creatorExistsBody)}`,
     );
 
-    if (creatorExistsBody.exists !== false) {
-      // exists === true or missing: skip enqueue
-      console.log(`[Producer] Creator exists, skipping enqueue`);
+    const shouldEnqueue =
+      creatorExistsBody.exists === false ||
+      (creatorExistsBody.exists === true &&
+        creatorExistsBody.count === 1);
+    if (!shouldEnqueue) {
+      // 僅在 exists 為 false，或 exists 為 true 且 count 為 1 時 enqueue；其餘跳過（觸發前已同步一筆書籤，至少會有一筆）
+      console.log(`[Producer] Skip enqueue (exists=${creatorExistsBody.exists}, count=${creatorExistsBody.count})`);
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
