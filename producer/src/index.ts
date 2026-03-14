@@ -32,11 +32,17 @@ export default {
       );
     }
 
+    const webhookSecret = request.headers.get("x-webhook-secret");
+
     console.log(
       `[Producer] request.headers: ${JSON.stringify(request.headers.get("x-webhook-secret"))}`,
     );
+    console.log(`[Producer] env.WEBHOOK_SECRET: ${!env.WEBHOOK_SECRET}`);
+    console.log(`[Producer] webhookSecret === null: ${webhookSecret === null}`);
+    console.log(
+      `[Producer] webhookSecret !== env.WEBHOOK_SECRET: ${webhookSecret !== env.WEBHOOK_SECRET}`,
+    );
 
-    const webhookSecret = request.headers.get("x-webhook-secret");
     if (
       !env.WEBHOOK_SECRET ||
       webhookSecret === null ||
