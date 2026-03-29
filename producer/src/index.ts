@@ -4,11 +4,11 @@ export type EmailType = "first-bookmark" | "participant-notification-email";
 
 export interface EmailQueueMessage {
   /**
-   * 收件人 email，實際內容為 creator_email。
+   * 收件人 email（first-bookmark 來自 record.creator_email；participant 來自 record.email）。
    */
   recipientsEmail: string;
   /**
-   * 可用來傳遞顯示名稱，目前同樣使用 creator_email。
+   * 顯示名稱，取自 email 的 @ 前本地部分。
    */
   name: string;
   /**
@@ -100,15 +100,25 @@ export default {
       );
     }
 
-    const creatorEmail = (bodyJson as any)?.record?.creator_email;
+    const record = (bodyJson as { record?: Record<string, unknown> })?.record;
+    const rawRecipientEmail =
+      emailType === "participant-notification-email"
+        ? record?.email
+        : record?.creator_email;
 
-    console.log(`[Producer] creator_email: ${creatorEmail}`);
+    console.log(
+      `[Producer] recipient raw (${emailType === "participant-notification-email" ? "record.email" : "record.creator_email"}): ${rawRecipientEmail}`,
+    );
 
-    if (!isNonEmptyString(creatorEmail)) {
+    if (!isNonEmptyString(rawRecipientEmail)) {
+      const fieldHint =
+        emailType === "participant-notification-email"
+          ? "record.email"
+          : "record.creator_email";
       return new Response(
         JSON.stringify({
           ok: false,
-          error: "Invalid or missing record.creator_email",
+          error: `Invalid or missing ${fieldHint}`,
         }),
         {
           status: 400,
@@ -117,7 +127,7 @@ export default {
       );
     }
 
-    const trimmedEmail = creatorEmail.trim();
+    const trimmedEmail = rawRecipientEmail.trim();
     const localPart = trimmedEmail.split("@")[0] ?? trimmedEmail;
 
     if (emailType === "participant-notification-email") {
