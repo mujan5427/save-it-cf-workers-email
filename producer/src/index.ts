@@ -1,5 +1,7 @@
 import type { ExportedHandler, Queue } from "@cloudflare/workers-types";
 
+export type EmailType = "first-bookmark" | "participant-notification-email";
+
 export interface EmailQueueMessage {
   /**
    * 收件人 email，實際內容為 creator_email。
@@ -9,6 +11,10 @@ export interface EmailQueueMessage {
    * 可用來傳遞顯示名稱，目前同樣使用 creator_email。
    */
   name: string;
+  /**
+   * 對應 producer 的 x-email-type；consumer 依此選擇環境變數中的 template id。
+   */
+  emailType: EmailType;
 }
 
 interface Env {
@@ -20,6 +26,17 @@ interface Env {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
+}
+
+/** 缺少 header 時視為 first-bookmark，與既有 webhook 相容。 */
+function parseEmailTypeHeader(header: string | null): EmailType | null {
+  const trimmed = header?.trim();
+  if (!trimmed) return "first-bookmark";
+  if (trimmed === "first-bookmark") return "first-bookmark";
+  if (trimmed === "participant-notification-email") {
+    return "participant-notification-email";
+  }
+  return null;
 }
 
 export default {
@@ -50,6 +67,22 @@ export default {
         },
       );
     }
+
+    const emailType = parseEmailTypeHeader(request.headers.get("x-email-type"));
+    if (emailType === null) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error:
+            "Invalid x-email-type; expected first-bookmark or participant-notification-email",
+        }),
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
+    console.log(`[Producer] emailType: ${emailType}`);
 
     let bodyJson: unknown;
     try {
@@ -87,10 +120,36 @@ export default {
 
     const trimmedEmail = creatorEmail.trim();
     const localPart = trimmedEmail.split("@")[0] ?? trimmedEmail;
+
+    if (emailType === "participant-notification-email") {
+      const message: EmailQueueMessage = {
+        recipientsEmail: trimmedEmail,
+        name: localPart,
+        emailType: "participant-notification-email",
+      };
+      try {
+        await env.EMAIL_QUEUE.send(message);
+      } catch (err) {
+        console.error("[Producer] Failed to enqueue message", err);
+        return new Response(
+          JSON.stringify({ ok: false, error: "Failed to enqueue message" }),
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          },
+        );
+      }
+      console.log(`[Producer] Enqueued (participant-notification-email)`);
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     const message: EmailQueueMessage = {
       recipientsEmail: trimmedEmail,
-      // name 只取 email @ 符號前面的字串
       name: localPart,
+      emailType: "first-bookmark",
     };
 
     const base = env.BACKEND_URL.replace(/\/$/, "");
@@ -169,11 +228,12 @@ export default {
 
     const shouldEnqueue =
       creatorExistsBody.exists === false ||
-      (creatorExistsBody.exists === true &&
-        creatorExistsBody.count === 1);
+      (creatorExistsBody.exists === true && creatorExistsBody.count === 1);
     if (!shouldEnqueue) {
       // 僅在 exists 為 false，或 exists 為 true 且 count 為 1 時 enqueue；其餘跳過（觸發前已同步一筆書籤，至少會有一筆）
-      console.log(`[Producer] Skip enqueue (exists=${creatorExistsBody.exists}, count=${creatorExistsBody.count})`);
+      console.log(
+        `[Producer] Skip enqueue (exists=${creatorExistsBody.exists}, count=${creatorExistsBody.count})`,
+      );
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: { "Content-Type": "application/json" },

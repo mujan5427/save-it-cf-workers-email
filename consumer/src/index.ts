@@ -1,14 +1,26 @@
 import type { ExportedHandler, MessageBatch } from "@cloudflare/workers-types";
 
+type EmailType = "first-bookmark" | "participant-notification-email";
+
 export interface EmailQueueMessage {
   recipientsEmail: string;
   name: string;
+  /** 未帶時視為 first-bookmark（相容舊 queue 訊息） */
+  emailType?: EmailType;
 }
 
 interface Env {
   BACKEND_URL: string;
   INTERNAL_SECRET: string;
-  EMAIL_TEMPLATE_ID: string;
+  EMAIL_TEMPLATE_ID_FIRST_BOOKMARK: string;
+  EMAIL_TEMPLATE_ID_PARTICIPANT_NOTIFICATION_EMAIL: string;
+}
+
+function templateIdForEmailType(env: Env, emailType: EmailType | undefined): string {
+  if (emailType === "participant-notification-email") {
+    return env.EMAIL_TEMPLATE_ID_PARTICIPANT_NOTIFICATION_EMAIL;
+  }
+  return env.EMAIL_TEMPLATE_ID_FIRST_BOOKMARK;
 }
 
 export default {
@@ -58,11 +70,11 @@ export default {
           },
           body: JSON.stringify({
             toEmail: recipientsEmail,
-            templateId: env.EMAIL_TEMPLATE_ID,
+            templateId: templateIdForEmailType(env, body?.emailType),
             dynamicTemplateData: {
               name,
             },
-            fromEmail: "noreply@vvee.it",
+            fromEmail: "noreply@sys.vvee.it",
             fromName: "Save It",
           }),
         });
