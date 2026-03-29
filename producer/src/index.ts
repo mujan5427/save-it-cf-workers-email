@@ -19,7 +19,6 @@ export interface EmailQueueMessage {
 
 interface Env {
   EMAIL_QUEUE: Queue<EmailQueueMessage>;
-  WEBHOOK_SECRET: string;
   BACKEND_URL: string;
   INTERNAL_SECRET: string;
 }
@@ -51,12 +50,12 @@ export default {
       );
     }
 
-    const webhookSecret = request.headers.get("x-webhook-secret");
+    const internalSecretHeader = request.headers.get("x-internal-secret");
 
     if (
-      !env.WEBHOOK_SECRET ||
-      webhookSecret === null ||
-      webhookSecret !== env.WEBHOOK_SECRET
+      !env.INTERNAL_SECRET ||
+      internalSecretHeader === null ||
+      internalSecretHeader !== env.INTERNAL_SECRET
     ) {
       console.log(`[Producer] 401 Unauthorized`);
       return new Response(
